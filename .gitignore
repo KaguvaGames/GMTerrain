@@ -1,0 +1,10 @@
+# build trees
+**/source/out/
+**/source/build/
+output/
+# binaries built by CMake into the extension folder
+source/GMTerrain_gml/extensions/GMTerrain/*.pdb
+source/GMTerrain_gml/extensions/GMTerrain/*.lib
+source/GMTerrain_gml/extensions/GMTerrain/*.exp
+.DS_Store
+_work/

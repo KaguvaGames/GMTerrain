@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_terrain_lite",
+  "name":"shd_terrain_lite",
+  "parent":{"name":"GMTerrain","path":"folders/GMTerrain.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}

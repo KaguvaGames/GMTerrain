@@ -1,0 +1,629 @@
+[gml_api]
+module GMTerrain;
+
+// GMTerrain: large 3D landscapes from height maps for GameMaker.
+//
+// A terrain is a grid of cells_x * cells_y square cells, cell_size units wide, with a height at every corner ("point"). x and y
+// run along the map from 0, heights go up with z (docs/README explain games where up is -z). A map is kept in tiles at several
+// levels of detail, so that a large one can stream in from a file around the player.
+//
+// GMTerrain_Tools draws it: terrain_view_create, terrain_view_update, terrain_view_draw.
+//
+// Terrains are numbers above 0. A function that makes one returns 0 when it fails, the others a TerrainError below 0.
+// terrain_last_error() says why. Positions are in the game's units, unless a parameter speaks of cells or points.
+
+[global, bind = typed_gml]
+enum TerrainError : int32
+{
+    Ok = 0,
+    InvalidHandle = -1,   // no such terrain (any more)
+    InvalidArgument = -2,
+    BufferTooSmall = -3,
+    InvalidData = -4,     // damaged, or something else
+    NotFound = -5,
+    FileFailed = -6,
+    NotLoaded = -7,       // this part of a streamed map isn't there yet. It has been asked for: try again in a later frame
+    Busy = -8,
+    OutOfMemory = -9
+}
+
+// Numbers in a height map (terrain_import). 0 = low; the highest whole number, or 1.0, = high
+[global, bind = typed_gml]
+enum TerrainFormat : int32
+{
+    F32 = 0,
+    U16 = 1,        // RAW files ("r16")
+    S16 = 2,        // 32767 = high
+    U16Big = 3,     // high byte first
+    U8 = 4
+}
+
+// How a file keeps heights
+[global, bind = typed_gml]
+enum TerrainPrecision : int32
+{
+    Small = 0,      // 65536 steps from the lowest to the highest point
+    Exact = 1       // 32 bit floats, about twice as large
+}
+
+[global, bind = typed_gml]
+enum TerrainStamp : int32
+{
+    Add = 0,
+    Highest = 1,    // the higher one of the land and the stamp
+    Lowest = 2,
+    Replace = 3
+}
+
+// terrain_texture_create
+[global, bind = typed_gml]
+enum TerrainTexture : int32
+{
+    Normals = 0,    // x, y, z as red, green, blue: value * 2 - 1
+    Layers1 = 1,    // weights of layers 1, 2, 3 as red, green, blue. Layer 0 is what is left of 1
+    Layers4 = 2,    // layers 4, 5, 6
+    Layers7 = 3     // layer 7
+}
+
+// terrain_mesh_build: what follows the position (3 x f32). Add them together
+[global, bind = typed_gml]
+enum TerrainVertex : int32
+{
+    Position = 0,
+    Normal = 1,     // 3 x f32
+    Colour = 2,     // 4 x u8: weights of layers 1, 2, 3, and 255
+    Texcoord = 4    // 2 x f32: the point's numbers
+}
+
+// terrain_get_info
+[global]
+class `[[TerrainInfo]]` prototype Object
+{
+    [field] property cells_x : real { get; set; }
+    [field] property cells_y : real { get; set; }
+    [field] property cell_size : real { get; set; }
+    [field] property layers : real { get; set; }
+    [field] property tile : real { get; set; }         // cells along a tile
+    [field] property levels : real { get; set; }       // levels of detail
+    [field] property size_x : real { get; set; }       // cells_x * cell_size
+    [field] property size_y : real { get; set; }
+    [field] property low : real { get; set; }          // heights are never outside low .. high
+    [field] property high : real { get; set; }
+    [field] property state : int32 { get; set; }       // 1 ready, 0 the file is on its way (HTML5), below 0 it failed
+    [field] property streaming : bool { get; set; }    // reads tiles from a file while the game runs
+    [field] property tiles : real { get; set; }        // loaded, of all levels
+    [field] property tiles_all : real { get; set; }
+    [field] property loading : real { get; set; }      // on their way
+    [field] property memory : real { get; set; }       // bytes of the loaded tiles
+    [field] property meshes : real { get; set; }       // in use
+    [field] property meshes_waiting : real { get; set; } // being made
+    [field] property missing : real { get; set; }      // tiles that the last terrain_lod_select drew coarser than they should be
+    [field] property undo_steps : real { get; set; }
+    [field] property redo_steps : real { get; set; }
+    [field] property undo_bytes : real { get; set; }
+    [field] property stream_error : string { get; set; } // the last tile that couldn't be read
+}
+
+// terrain_sample, terrain_raycast
+[global]
+class `[[TerrainPoint]]` prototype Object
+{
+    [field] property hit : bool { get; set; }          // false: outside the map, or the ray hit nothing
+    [field] property x : real { get; set; }
+    [field] property y : real { get; set; }
+    [field] property z : real { get; set; }
+    [field] property distance : real { get; set; }     // along the ray
+    [field] property normal_x : real { get; set; }     // smooth, as the land is lit
+    [field] property normal_y : real { get; set; }
+    [field] property normal_z : real { get; set; }
+    [field] property face_x : real { get; set; }       // of the triangle itself
+    [field] property face_y : real { get; set; }
+    [field] property face_z : real { get; set; }
+    [field] property slope : real { get; set; }        // degrees: 0 flat, 90 a wall
+    [field] property layer : int32 { get; set; }       // the strongest one
+    [field] property hole : bool { get; set; }
+    [field] property below : bool { get; set; }        // the ray came from underneath
+    [field] property level : int32 { get; set; }       // 0 = exact. Above: only coarser tiles were loaded there
+}
+
+// terrain_take_changes
+[global]
+class `[[TerrainArea]]` prototype Object
+{
+    [field] property any : bool { get; set; }
+    [field] property x1 : real { get; set; }
+    [field] property y1 : real { get; set; }
+    [field] property x2 : real { get; set; }
+    [field] property y2 : real { get; set; }
+}
+
+// terrain_texture_get_info
+[global]
+class `[[TerrainTextureInfo]]` prototype Object
+{
+    [field] property width : real { get; set; }        // texels
+    [field] property height : real { get; set; }
+    [field] property level : int32 { get; set; }       // a texel is a point of this level: 2 ^ level cells
+    [field] property whole : bool { get; set; }        // it holds the whole map and doesn't move
+    [field] property blocks_waiting : real { get; set; } // blocks of 64 x 64 that terrain_texture_take still has
+    [field] property x : real { get; set; }            // the middle
+    [field] property y : real { get; set; }
+    [field] property radius : real { get; set; }       // how far around the middle (along x and y) it is right
+}
+
+// terrain_png_get_info
+[global]
+class `[[TerrainPng]]` prototype Object
+{
+    [field] property ok : bool { get; set; }
+    [field] property width : real { get; set; }
+    [field] property height : real { get; set; }
+    [field] property bits : real { get; set; }
+}
+
+// terrain_rule_add: every field is optional
+[global]
+class `[[TerrainRule]]` prototype Object
+{
+    // heights from low to high. Default: all
+    [field, type_hint = `real?`]
+    property low : gmval { get; set; }
+    [field, type_hint = `real?`]
+    property high : gmval { get; set; }
+    // how many units the edges of that band are soft. Default 0
+    [field, type_hint = `real?`]
+    property fade : gmval { get; set; }
+    // degrees, 0 to 90. Default: all
+    [field, type_hint = `real?`]
+    property slope_low : gmval { get; set; }
+    [field, type_hint = `real?`]
+    property slope_high : gmval { get; set; }
+    // degrees. Default 0
+    [field, type_hint = `real?`]
+    property slope_fade : gmval { get; set; }
+    // moves the height band up and down by as much as this, so that it isn't a straight line. Default 0
+    [field, type_hint = `real?`]
+    property wobble : gmval { get; set; }
+    // units from one wobble to the next. Default 50
+    [field, type_hint = `real?`]
+    property wobble_size : gmval { get; set; }
+    // 0 to 1: how much of the layers below it covers. Default 1
+    [field, type_hint = `real?`]
+    property strength : gmval { get; set; }
+    [field, type_hint = `int32?`]
+    property seed : gmval { get; set; }
+}
+
+// terrain_scatter: every field is optional
+[global]
+class `[[TerrainScatter]]` prototype Object
+{
+    // units between two things. Default 4
+    [field, type_hint = `real?`]
+    property spacing : gmval { get; set; }
+    // 0 = in rows, 1 = anywhere in their square. Default 1
+    [field, type_hint = `real?`]
+    property jitter : gmval { get; set; }
+    // 0 to 1: how many of the places are used. Default 1
+    [field, type_hint = `real?`]
+    property density : gmval { get; set; }
+    // heights. Default: all
+    [field, type_hint = `real?`]
+    property low : gmval { get; set; }
+    [field, type_hint = `real?`]
+    property high : gmval { get; set; }
+    // degrees. Default 0 to 90
+    [field, type_hint = `real?`]
+    property slope_low : gmval { get; set; }
+    [field, type_hint = `real?`]
+    property slope_high : gmval { get; set; }
+    // only where this layer is painted: the more of it, the more things. Default -1: anywhere
+    [field, type_hint = `int32?`]
+    property layer : gmval { get; set; }
+    // 0 to 1: the least weight of that layer. Default 0.5
+    [field, type_hint = `real?`]
+    property weight : gmval { get; set; }
+    // each gets a size between these two. Default 1
+    [field, type_hint = `real?`]
+    property scale_low : gmval { get; set; }
+    [field, type_hint = `real?`]
+    property scale_high : gmval { get; set; }
+    // 0 = evenly, 1 = in groups with empty places between them. Default 0
+    [field, type_hint = `real?`]
+    property clump : gmval { get; set; }
+    // units from one group to the next. Default 60
+    [field, type_hint = `real?`]
+    property clump_size : gmval { get; set; }
+    // units into the ground. Default 0
+    [field, type_hint = `real?`]
+    property sink : gmval { get; set; }
+    // another number, other places. Default 1
+    [field, type_hint = `int32?`]
+    property seed : gmval { get; set; }
+}
+
+// terrain_erode: every field is optional
+[global]
+class `[[TerrainErosion]]` prototype Object
+{
+    // Default: one for every 5 points
+    [field, type_hint = `int32?`]
+    property drops : gmval { get; set; }
+    // steps of a drop, one cell each. Default 40
+    [field, type_hint = `int32?`]
+    property life : gmval { get; set; }
+    // 0 to 1: how much a drop keeps its direction. Default 0.05
+    [field, type_hint = `real?`]
+    property inertia : gmval { get; set; }
+    // how much soil water carries. Default 4
+    [field, type_hint = `real?`]
+    property capacity : gmval { get; set; }
+    // 0 to 1. Default 0.3
+    [field, type_hint = `real?`]
+    property erode : gmval { get; set; }
+    // 0 to 1. Default 0.3
+    [field, type_hint = `real?`]
+    property deposit : gmval { get; set; }
+    // 0 to 1: water lost in each step. Default 0.02
+    [field, type_hint = `real?`]
+    property evaporate : gmval { get; set; }
+    // points around a drop that it takes soil from, 0 to 8. Default 3
+    [field, type_hint = `int32?`]
+    property radius : gmval { get; set; }
+    [field, type_hint = `int32?`]
+    property seed : gmval { get; set; }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// General
+// ---------------------------------------------------------------------------------------------------------------------
+
+// "GMTerrain 1.0.0"
+[global, bind = typed_gml]
+function terrain_get_version() : string;
+
+// TerrainError of the last call (Ok when it worked)
+[global, bind = typed_gml]
+function terrain_last_error_code() : int32;
+
+// Message of the last call that failed ("" after a call that worked)
+[global, bind = typed_gml]
+function terrain_last_error() : string;
+
+// true (the default): work runs on the threads of the GMJobs extension if the game has it. false: always on the game's thread
+[global, bind = typed_gml]
+function terrain_set_threads(enable : bool) : unit;
+
+// Number of threads it can use: 0 without GMJobs, and on HTML5
+[global, bind = typed_gml]
+function terrain_get_threads() : int32;
+
+// GMTerrain_Tools calls it when the game starts: where files are, for Android
+[global, bind = typed_gml]
+function __terrain_set_save_area(path : string) : unit;
+
+// Destroys every terrain. Runs by itself when the game ends
+[global, finish_fn, bind = typed_gml]
+function terrain_destroy_all() : unit;
+
+// Functions with a result of any size keep it here until the next of them: terrain_save_result, terrain_changes_save,
+// terrain_export_png, terrain_scatter, terrain_bake, terrain_mesh_build
+[global, bind = typed_gml]
+function terrain_result_size() : real;
+
+// Copies it into a buffer. Returns the number of bytes
+[global, bind = typed_gml]
+function terrain_result_read([type_hint = buffer] buffer : gmval, offset : real) : real;
+
+[global, bind = typed_gml]
+function terrain_result_clear() : unit;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Maps
+// ---------------------------------------------------------------------------------------------------------------------
+
+// A flat map. cells_x and cells_y: multiples of `tile`, up to 65536. layers: 1 to 8 ground textures. tile: 32, 64 or 128 cells, 0 = 64
+[global, bind = typed_gml]
+function terrain_create(cells_x : int32, cells_y : int32, cell_size : real, layers : int32, tile : int32) : real;
+
+[global, bind = typed_gml]
+function terrain_destroy(terrain : real) : int32;
+
+[global, bind = typed_gml]
+function terrain_exists(terrain : real) : bool;
+
+[global, bind = typed_gml, type_hint = `TerrainInfo`]
+function terrain_get_info(terrain : real) : gmval;
+
+// Opens a file that terrain_save wrote. stream true: only what is needed is read, while the game runs (the file stays open).
+// On HTML5 the file comes over the network: terrain_is_ready is true some frames later
+[global, bind = typed_gml]
+function terrain_open(path : string, stream : bool) : real;
+
+// The same from a buffer with the bytes of such a file. The buffer may be deleted at once
+[global, bind = typed_gml]
+function terrain_open_buffer([type_hint = buffer] buffer : gmval, offset : real, size : real, stream : bool) : real;
+
+// false while a file is on its way (HTML5), or when that failed: see terrain_get_info's state
+[global, bind = typed_gml]
+function terrain_is_ready(terrain : real) : bool;
+
+// TerrainPrecision. Parts of a streamed map that aren't loaded are copied from its file. Not on HTML5
+[global, bind = typed_gml]
+function terrain_save(terrain : real, path : string, precision : int32) : int32;
+
+// The bytes of such a file as the result (terrain_result_read). Returns their number
+[global, bind = typed_gml]
+function terrain_save_result(terrain : real, precision : int32) : real;
+
+// Only the tiles that were changed since the map was made, opened or marked as saved, as the result: small enough for a
+// savegame. Returns the number of bytes
+[global, bind = typed_gml]
+function terrain_changes_save(terrain : real) : real;
+
+// Puts them back over the same original map. Returns the number of tiles
+[global, bind = typed_gml]
+function terrain_changes_load(terrain : real, [type_hint = buffer] buffer : gmval, offset : real, size : real) : int32;
+
+[global, bind = typed_gml]
+function terrain_mark_saved(terrain : real) : int32;
+
+// A number made of everything on the loaded tiles: the same on every platform for the same map
+[global, bind = typed_gml]
+function terrain_checksum(terrain : real) : real;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Every frame
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Once a frame for each terrain (terrain_view_update does it). Takes in tiles and meshes that are ready. milliseconds: how long it
+// may work on them when there are no threads
+[global, bind = typed_gml]
+function terrain_update(terrain : real, milliseconds : real) : int32;
+
+// A streamed map: keeps the land around a point loaded in full detail, for what isn't near the camera. Call it every frame.
+// Returns the number of tiles still missing
+[global, bind = typed_gml]
+function terrain_keep(terrain : real, x : real, y : real, radius : real) : int32;
+
+// Loads everything now
+[global, bind = typed_gml]
+function terrain_load_all(terrain : real) : int32;
+
+// Is this area there in full detail?
+[global, bind = typed_gml]
+function terrain_is_loaded(terrain : real, x1 : real, y1 : real, x2 : real, y2 : real) : bool;
+
+// A streamed map: above this, tiles that nobody used for a while are dropped (changed ones stay). Default 256
+[global, bind = typed_gml]
+function terrain_set_memory_limit(terrain : real, megabytes : real) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Questions
+// ---------------------------------------------------------------------------------------------------------------------
+
+// The height of the ground: exactly on its triangle. Outside the map: the height at its border
+[global, bind = typed_gml]
+function terrain_get_height(terrain : real, x : real, y : real) : real;
+
+// Degrees: 0 flat, 90 a wall
+[global, bind = typed_gml]
+function terrain_get_slope(terrain : real, x : real, y : real) : real;
+
+// 0 to 1
+[global, bind = typed_gml]
+function terrain_get_weight(terrain : real, x : real, y : real, layer : int32) : real;
+
+[global, bind = typed_gml]
+function terrain_is_hole(terrain : real, x : real, y : real) : bool;
+
+[global, bind = typed_gml, type_hint = `TerrainPoint`]
+function terrain_sample(terrain : real, x : real, y : real) : gmval;
+
+// Heights for many at once: `count` records, `stride` bytes each, start with x, y, z as f32. Writes z
+[global, bind = typed_gml]
+function terrain_get_heights(terrain : real, [type_hint = buffer] buffer : gmval, offset : real, count : int32, stride : int32) : int32;
+
+// Where a line from x, y, z along a direction (of any length) first meets the ground. Holes let it through
+[global, bind = typed_gml, type_hint = `TerrainPoint`]
+function terrain_raycast(terrain : real, x : real, y : real, z : real, dir_x : real, dir_y : real, dir_z : real, distance : real) : gmval;
+
+// The distance only, or -1. Faster
+[global, bind = typed_gml]
+function terrain_raycast_distance(terrain : real, x : real, y : real, z : real, dir_x : real, dir_y : real, dir_z : real, distance : real) : real;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Brushes. x, y, radius in units; hardness 0 to 1: how much of the radius has the full effect. They return the number of points
+// they reached. On their own, each call is one step of undo: put a stroke between terrain_undo_begin and terrain_undo_end
+// ---------------------------------------------------------------------------------------------------------------------
+
+// amount: units in the middle. Below 0 it lowers
+[global, bind = typed_gml]
+function terrain_raise(terrain : real, x : real, y : real, radius : real, hardness : real, amount : real) : int32;
+
+// strength 0 to 1: how far towards `height` in this call
+[global, bind = typed_gml]
+function terrain_flatten(terrain : real, x : real, y : real, radius : real, hardness : real, height : real, strength : real) : int32;
+
+[global, bind = typed_gml]
+function terrain_smooth(terrain : real, x : real, y : real, radius : real, hardness : real, strength : real) : int32;
+
+// Bumps of up to `amount` units, `size` units wide
+[global, bind = typed_gml]
+function terrain_roughen(terrain : real, x : real, y : real, radius : real, hardness : real, amount : real, size : real, seed : int32) : int32;
+
+[global, bind = typed_gml]
+function terrain_paint(terrain : real, x : real, y : real, radius : real, hardness : real, layer : int32, strength : real) : int32;
+
+// make false: closes holes. Reaches the cells whose middle is in the radius
+[global, bind = typed_gml]
+function terrain_dig(terrain : real, x : real, y : real, radius : real, make : bool) : int32;
+
+// A shape of width * height numbers (f32, 0 to 1 as a rule) in a buffer, stretched to size_x * size_y units around x, y, turned by
+// `angle` degrees, times `amount`
+[global, bind = typed_gml]
+function terrain_stamp(terrain : real, [type_hint = buffer] buffer : gmval, offset : real, width : int32, height : int32, x : real, y : real, size_x : real, size_y : real, angle : real, amount : real, mode : int32) : int32;
+
+// Rain on a round area
+[global, bind = typed_gml]
+function terrain_rain(terrain : real, x : real, y : real, radius : real, hardness : real, drops : int32, seed : int32) : int32;
+
+// Rain on a rectangle: valleys and gullies like real land has. Takes a while on a large one
+[global, bind = typed_gml]
+function terrain_erode(terrain : real, x1 : real, y1 : real, x2 : real, y2 : real, [type_hint = `TerrainErosion`] options : gmval) : int32;
+
+// What changed since the last call of this function: where to place props or build the path finding again
+[global, bind = typed_gml, type_hint = `TerrainArea`]
+function terrain_take_changes(terrain : real) : gmval;
+
+[global, bind = typed_gml]
+function terrain_undo_begin(terrain : real) : int32;
+
+[global, bind = typed_gml]
+function terrain_undo_end(terrain : real) : int32;
+
+// true if there was something to undo
+[global, bind = typed_gml]
+function terrain_undo(terrain : real) : bool;
+
+[global, bind = typed_gml]
+function terrain_redo(terrain : real) : bool;
+
+[global, bind = typed_gml]
+function terrain_undo_clear(terrain : real) : int32;
+
+// Above this the oldest steps are forgotten. 0 = no undo. Default 64
+[global, bind = typed_gml]
+function terrain_undo_limit(terrain : real, megabytes : real) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Height maps and other data. point_x, point_y: numbers of points, from 0
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Makes the whole map from width * height numbers, row by row, stretched if the sizes differ
+[global, bind = typed_gml]
+function terrain_import(terrain : real, [type_hint = buffer] buffer : gmval, offset : real, format : int32, width : int32, height : int32, low : real, high : real) : int32;
+
+// The same from the bytes of a PNG image, 16 or 8 bit: grey, or the red of a coloured one
+[global, bind = typed_gml]
+function terrain_import_png(terrain : real, [type_hint = buffer] buffer : gmval, offset : real, size : real, low : real, high : real) : int32;
+
+[global, bind = typed_gml, type_hint = `TerrainPng`]
+function terrain_png_get_info([type_hint = buffer] buffer : gmval, offset : real, size : real) : gmval;
+
+// The whole map as a 16 bit PNG image, as the result. 0 = low, 65535 = high. Returns the number of bytes
+[global, bind = typed_gml]
+function terrain_export_png(terrain : real, low : real, high : real) : real;
+
+// Heights as f32, row by row
+[global, bind = typed_gml]
+function terrain_read_heights(terrain : real, point_x : int32, point_y : int32, width : int32, height : int32, [type_hint = buffer] buffer : gmval, offset : real) : int32;
+
+[global, bind = typed_gml]
+function terrain_write_heights(terrain : real, point_x : int32, point_y : int32, width : int32, height : int32, [type_hint = buffer] buffer : gmval, offset : real) : int32;
+
+// `layers` bytes for each point
+[global, bind = typed_gml]
+function terrain_read_weights(terrain : real, point_x : int32, point_y : int32, width : int32, height : int32, [type_hint = buffer] buffer : gmval, offset : real) : int32;
+
+// They are scaled to a sum of 255
+[global, bind = typed_gml]
+function terrain_write_weights(terrain : real, point_x : int32, point_y : int32, width : int32, height : int32, [type_hint = buffer] buffer : gmval, offset : real) : int32;
+
+// One byte for each cell: 1 = hole
+[global, bind = typed_gml]
+function terrain_read_holes(terrain : real, cell_x : int32, cell_y : int32, width : int32, height : int32, [type_hint = buffer] buffer : gmval, offset : real) : int32;
+
+[global, bind = typed_gml]
+function terrain_write_holes(terrain : real, cell_x : int32, cell_y : int32, width : int32, height : int32, [type_hint = buffer] buffer : gmval, offset : real) : int32;
+
+// Painting by rules: layer 0 everywhere, then each rule in the order they were added
+[global, bind = typed_gml]
+function terrain_rule_add(terrain : real, layer : int32, [type_hint = `TerrainRule`] options : gmval) : int32;
+
+[global, bind = typed_gml]
+function terrain_rules_clear(terrain : real) : int32;
+
+// Paints this area again. Returns the number of points
+[global, bind = typed_gml]
+function terrain_rules_apply(terrain : real, x1 : real, y1 : real, x2 : real, y2 : real) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Things on the land, and meshes
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Places for grass, trees, rocks... The result: 8 x f32 each: x, y, z, scale, angle (degrees), normal x, normal y, a random number 0 to 1.
+// The places don't depend on how an area is cut into parts. Returns their number
+[global, bind = typed_gml]
+function terrain_scatter(terrain : real, x1 : real, y1 : real, x2 : real, y2 : real, [type_hint = `TerrainScatter`] options : gmval) : int32;
+
+// One vertex buffer for many copies of a model: the result is the model (a triangle list, `stride` bytes for each vertex, starting
+// with x, y, z as f32) at each of these places. normals: 3 x f32 follow the position. lean 0 = upright, 1 = along the ground's normal.
+// Returns the number of vertices
+[global, bind = typed_gml]
+function terrain_bake([type_hint = buffer] model : gmval, model_offset : real, vertices : int32, stride : int32, normals : bool, [type_hint = buffer] places : gmval, places_offset : real, count : int32, lean : real) : int32;
+
+// The land itself as a triangle list, for collisions and path finding (GMRecast). step: every step-th point. parts: TerrainVertex.
+// Returns the number of vertices
+[global, bind = typed_gml]
+function terrain_mesh_build(terrain : real, x1 : real, y1 : real, x2 : real, y2 : real, step : int32, parts : int32) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Drawing. GMTerrain_Tools uses these: you only need them to draw in another way (docs/DRAWING.md)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Cells around the camera in full detail; each level reaches twice as far as the one before. 0 = 4 tiles. At least 1.5 tiles
+[global, bind = typed_gml]
+function terrain_lod_set_range(terrain : real, cells : real) : int32;
+
+// What to draw for a camera at x, y, z. The buffer holds the view and the projection matrix (32 x f32); after them it writes
+//   128: i32 draws, i32 levels, f32 height of the camera above the ground in cells, i32 tiles drawn coarser than they should be
+//   144: for each of 16 levels f32 where it ends, f32 where it starts to change (in cells)
+//   272: for each draw i32 mesh, i32 level, i32 first vertex, i32 vertices
+// wait true: makes and loads everything that is missing now. Returns the number of draws
+[global, bind = typed_gml]
+function terrain_lod_select(terrain : real, x : real, y : real, z : real, [type_hint = buffer] buffer : gmval, wait : bool) : int32;
+
+// The next new or changed mesh: i32 mesh, i32 vertices, i32 0, i32 0, then 16 bytes for each vertex. false = no more
+[global, bind = typed_gml]
+function terrain_lod_take(terrain : real, [type_hint = buffer] buffer : gmval) : bool;
+
+// The number of a mesh that isn't used any more, or -1
+[global, bind = typed_gml]
+function terrain_lod_take_dropped(terrain : real) : int32;
+
+// Bytes that terrain_lod_take needs at most
+[global, bind = typed_gml]
+function terrain_lod_max_bytes(terrain : real) : real;
+
+// Forgets all meshes: they are made again
+[global, bind = typed_gml]
+function terrain_lod_reset(terrain : real) : int32;
+
+// A texture of normals or weights, one texel a point. size 0: the whole map, at `level`. Else a window of size * size texels that
+// follows terrain_texture_move: a point is always on the texel of its own number modulo the size. Returns its number from 0
+[global, bind = typed_gml]
+function terrain_texture_create(terrain : real, kind : int32, size : int32, level : int32) : int32;
+
+[global, bind = typed_gml]
+function terrain_texture_destroy(terrain : real, texture : int32) : int32;
+
+[global, bind = typed_gml]
+function terrain_texture_move(terrain : real, texture : int32, x : real, y : real) : int32;
+
+[global, bind = typed_gml, type_hint = `TerrainTextureInfo`]
+function terrain_texture_get_info(terrain : real, texture : int32) : gmval;
+
+// The next blocks of 64 x 64 texels to copy into it, the nearest first, at most `blocks`. The buffer gets them one below the other, like a
+// picture 64 wide and blocks * 64 high (16384 bytes for each block), and after all of that i32 x, i32 y for each: its place in the
+// texture. Returns their number
+[global, bind = typed_gml]
+function terrain_texture_take(terrain : real, texture : int32, [type_hint = buffer] buffer : gmval, blocks : int32) : int32;
+
+// All of it at once, 4 bytes for each texel, row by row
+[global, bind = typed_gml]
+function terrain_texture_take_all(terrain : real, texture : int32, [type_hint = buffer] buffer : gmval) : bool;
+
+// The game lost its surface: everything has to be copied again
+[global, bind = typed_gml]
+function terrain_texture_reset(terrain : real, texture : int32) : int32;

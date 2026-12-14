@@ -1,0 +1,15 @@
+{
+  "timeout": 1500000,
+  "steps": [
+    {"until": "shot 0_tests ", "timeout": 600000}, {"shot": "0_tests"},
+    {"until": "shot 1_walk ", "timeout": 600000}, {"shot": "1_walk"},
+    {"until": "shot 1_trees ", "timeout": 120000}, {"shot": "1_trees"},
+    {"until": "shot 1_mountains ", "timeout": 120000}, {"shot": "1_mountains"},
+    {"until": "shot 1_coast ", "timeout": 120000}, {"shot": "1_coast"},
+    {"until": "shot 1_all ", "timeout": 120000}, {"shot": "1_all"},
+    {"until": "shot 2_start ", "timeout": 120000}, {"shot": "2_start"},
+    {"until": "shot 2_edited ", "timeout": 120000}, {"shot": "2_edited"},
+    {"until": "shot 2_undone ", "timeout": 120000}, {"shot": "2_undone"},
+    {"until": "RESULT=", "timeout": 400000}, {"shot": "3_benchmark"}
+  ]
+}

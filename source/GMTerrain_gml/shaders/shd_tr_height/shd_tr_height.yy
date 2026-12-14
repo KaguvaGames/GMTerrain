@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_tr_height",
+  "name":"shd_tr_height",
+  "parent":{"name":"Shaders","path":"folders/Demo/Shaders.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}

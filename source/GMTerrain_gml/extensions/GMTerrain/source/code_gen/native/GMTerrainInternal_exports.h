@@ -1,0 +1,90 @@
+// ##### extgen :: Auto-generated file do not edit!! #####
+
+#pragma once
+#include "core/GMExtUtils.h"
+
+// Internal function used for queueing buffers to native code
+GMEXPORT double __EXT_NATIVE__GMTerrain_queue_buffer(char* __arg_buffer, double __arg_buffer_length);
+
+GMEXPORT char* __EXT_NATIVE__terrain_get_version();
+GMEXPORT double __EXT_NATIVE__terrain_last_error_code();
+GMEXPORT char* __EXT_NATIVE__terrain_last_error();
+GMEXPORT double __EXT_NATIVE__terrain_set_threads(double enable);
+GMEXPORT double __EXT_NATIVE__terrain_get_threads();
+GMEXPORT double __EXT_NATIVE____terrain_set_save_area(char* path);
+GMEXPORT double __EXT_NATIVE__terrain_destroy_all();
+GMEXPORT double __EXT_NATIVE__terrain_result_size();
+GMEXPORT double __EXT_NATIVE__terrain_result_read(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_result_clear();
+GMEXPORT double __EXT_NATIVE__terrain_create(double cells_x, double cells_y, double cell_size, double layers, double tile);
+GMEXPORT double __EXT_NATIVE__terrain_destroy(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_exists(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_get_info(double terrain, char* __ret_buffer, double __ret_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_open(char* path, double stream);
+GMEXPORT double __EXT_NATIVE__terrain_open_buffer(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_is_ready(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_save(double terrain, char* path, double precision);
+GMEXPORT double __EXT_NATIVE__terrain_save_result(double terrain, double precision);
+GMEXPORT double __EXT_NATIVE__terrain_changes_save(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_changes_load(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_mark_saved(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_checksum(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_update(double terrain, double milliseconds);
+GMEXPORT double __EXT_NATIVE__terrain_keep(double terrain, double x, double y, double radius);
+GMEXPORT double __EXT_NATIVE__terrain_load_all(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_is_loaded(double terrain, double x1, double y1, double x2, double y2);
+GMEXPORT double __EXT_NATIVE__terrain_set_memory_limit(double terrain, double megabytes);
+GMEXPORT double __EXT_NATIVE__terrain_get_height(double terrain, double x, double y);
+GMEXPORT double __EXT_NATIVE__terrain_get_slope(double terrain, double x, double y);
+GMEXPORT double __EXT_NATIVE__terrain_get_weight(double terrain, double x, double y, double layer);
+GMEXPORT double __EXT_NATIVE__terrain_is_hole(double terrain, double x, double y);
+GMEXPORT double __EXT_NATIVE__terrain_sample(char* __arg_buffer, double __arg_buffer_length, char* __ret_buffer, double __ret_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_get_heights(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_raycast(char* __arg_buffer, double __arg_buffer_length, char* __ret_buffer, double __ret_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_raycast_distance(double terrain, double x, double y, double z, double dir_x, double dir_y, double dir_z, double distance);
+GMEXPORT double __EXT_NATIVE__terrain_raise(double terrain, double x, double y, double radius, double hardness, double amount);
+GMEXPORT double __EXT_NATIVE__terrain_flatten(double terrain, double x, double y, double radius, double hardness, double height, double strength);
+GMEXPORT double __EXT_NATIVE__terrain_smooth(double terrain, double x, double y, double radius, double hardness, double strength);
+GMEXPORT double __EXT_NATIVE__terrain_roughen(double terrain, double x, double y, double radius, double hardness, double amount, double size, double seed);
+GMEXPORT double __EXT_NATIVE__terrain_paint(double terrain, double x, double y, double radius, double hardness, double layer, double strength);
+GMEXPORT double __EXT_NATIVE__terrain_dig(double terrain, double x, double y, double radius, double make);
+GMEXPORT double __EXT_NATIVE__terrain_stamp(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_rain(double terrain, double x, double y, double radius, double hardness, double drops, double seed);
+GMEXPORT double __EXT_NATIVE__terrain_erode(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_take_changes(double terrain, char* __ret_buffer, double __ret_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_undo_begin(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_undo_end(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_undo(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_redo(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_undo_clear(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_undo_limit(double terrain, double megabytes);
+GMEXPORT double __EXT_NATIVE__terrain_import(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_import_png(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_png_get_info(char* __arg_buffer, double __arg_buffer_length, char* __ret_buffer, double __ret_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_export_png(double terrain, double low, double high);
+GMEXPORT double __EXT_NATIVE__terrain_read_heights(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_write_heights(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_read_weights(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_write_weights(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_read_holes(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_write_holes(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_rule_add(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_rules_clear(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_rules_apply(double terrain, double x1, double y1, double x2, double y2);
+GMEXPORT double __EXT_NATIVE__terrain_scatter(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_bake(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_mesh_build(double terrain, double x1, double y1, double x2, double y2, double step, double parts);
+GMEXPORT double __EXT_NATIVE__terrain_lod_set_range(double terrain, double cells);
+GMEXPORT double __EXT_NATIVE__terrain_lod_select(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_lod_take(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_lod_take_dropped(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_lod_max_bytes(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_lod_reset(double terrain);
+GMEXPORT double __EXT_NATIVE__terrain_texture_create(double terrain, double kind, double size, double level);
+GMEXPORT double __EXT_NATIVE__terrain_texture_destroy(double terrain, double texture);
+GMEXPORT double __EXT_NATIVE__terrain_texture_move(double terrain, double texture, double x, double y);
+GMEXPORT double __EXT_NATIVE__terrain_texture_get_info(double terrain, double texture, char* __ret_buffer, double __ret_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_texture_take(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_texture_take_all(char* __arg_buffer, double __arg_buffer_length);
+GMEXPORT double __EXT_NATIVE__terrain_texture_reset(double terrain, double texture);
+

@@ -244,6 +244,11 @@ extgen makes the glue code. Edit `spec.gmidl` and `source/src`, then run `bash t
 More: [the file format](docs/FILE_FORMAT.md), [drawing and your own shaders](docs/DRAWING.md), every function in
 [docs/extgen_docs.js](docs/extgen_docs.js) and [spec.gmidl](source/GMTerrain_gml/extensions/GMTerrain/source/spec.gmidl).
 
+## Support
+
+GMTerrain is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
+
 ## Licences
 
 GMTerrain: free to use, also in games you sell. Your game's credits must say "Uses GMTerrain by Kaguva Games". See [LICENSE](LICENSE). [miniz](https://github.com/richgel999/miniz): MIT. See [LICENSE](LICENSE): a game that ships the extension must include

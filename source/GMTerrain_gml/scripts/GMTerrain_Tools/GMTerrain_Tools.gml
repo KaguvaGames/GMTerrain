@@ -188,6 +188,9 @@ function __TerrainMap(_terrain, _kind, _size, _level) constructor
     // a small surface that the blocks go through. Each map has its own: HTML5 draws from it later than it says
     __strip = -1;
     __blocks = -1;
+    // the bytes of the whole texture: on a Pixel 9 buffer_set_surface reads them after it returns, so they stay a few frames
+    __all = -1;
+    __all_frames = 0;
 
     static BLOCKS = 16; // at most, in one frame
 
@@ -195,16 +198,17 @@ function __TerrainMap(_terrain, _kind, _size, _level) constructor
     static update = function(_x, _y, _blocks)
     {
         if (!whole) terrain_texture_move(terrain, number, _x, _y);
+        if (__all != -1 && ++__all_frames > 3) { buffer_delete(__all); __all = -1; }
         if (!surface_exists(surface))
         {
             var _depth = surface_get_depth_disable();
             surface_depth_disable(true);
             surface = surface_create(width, height);
             surface_depth_disable(_depth);
-            var _all = __terrain_buffer(width * height * 4);
-            terrain_texture_take_all(terrain, number, _all);
-            buffer_set_surface(_all, surface, 0);
-            buffer_delete(_all);
+            if (__all == -1) __all = __terrain_buffer(width * height * 4);
+            __all_frames = 0;
+            terrain_texture_take_all(terrain, number, __all);
+            buffer_set_surface(__all, surface, 0);
         }
         else
         {
@@ -254,6 +258,8 @@ function __TerrainMap(_terrain, _kind, _size, _level) constructor
         if (surface_exists(__strip)) surface_free(__strip);
         if (__blocks != -1) buffer_delete(__blocks);
         __blocks = -1;
+        if (__all != -1) buffer_delete(__all);
+        __all = -1;
         if (terrain_exists(terrain)) terrain_texture_destroy(terrain, number);
     };
 }
@@ -430,6 +436,18 @@ function TerrainView(_terrain, _grounds) constructor
             var _n = buffer_peek(__list, _p + 12, buffer_s32);
             vertex_submit_ext(buffers[_slot], pr_trianglestrip, _tex, buffer_peek(__list, _p + 8, buffer_s32), _n);
             triangles += _n - 2;
+        }
+        // let go of the textures before repeat goes off again: on a Pixel 9 a ground that stayed bound kept "no repeat" in the next frame.
+        // Not in a browser: there texture_set_stage wants a real texture (-1 stops the game), and WebGL never needed it
+        if (os_browser == browser_not_a_browser)
+        {
+            texture_set_stage(_u.ground1, -1);
+            texture_set_stage(_u.ground2, -1);
+            texture_set_stage(_u.ground3, -1);
+            texture_set_stage(_u.layers_near, -1);
+            texture_set_stage(_u.layers_far, -1);
+            texture_set_stage(_u.normals_near, -1);
+            texture_set_stage(_u.normals_far, -1);
         }
         gpu_set_texrepeat(_repeat);
         gpu_set_texfilter(_filter);

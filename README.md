@@ -16,7 +16,7 @@ and HTML5 (the same C++, compiled to WebAssembly), with the same heights, meshes
 
 ## Status
 
-Verified 2026-12-12 with GameMaker runtime 2024.14.4.268 (VM). The autotest has 167 checks (a few less on Android and HTML5): heights, normals,
+Verified 2026-12-22 with GameMaker runtime 2024.14.4.268 (VM), on two real phones too. The autotest has 167 checks (a few less on Android and HTML5): heights, normals,
 rays and meshes against a slow, simple version written in GML, pictures of the land against what they must show (no cracks,
 the right ground in the right place), and eight checksums that must be the same on every platform. They are.
 
@@ -25,13 +25,18 @@ the right ground in the right place), and eight checksums that must be the same 
 | Windows x64 | yes | autotest **PASS** |
 | macOS (arm64 + x86_64) | yes | autotest **PASS** on an M1, also together with GMJobs, GMProcGen and GMRecast; x86_64 not run |
 | Linux x64 | yes (Ubuntu 22.04 or newer) | autotest **PASS** in an Ubuntu 24.04 virtual machine |
-| HTML5 | yes (WebAssembly, 103 KB gzipped) | autotest **PASS** in headless Edge, drawn in software; other browsers and phones not tried |
-| Android (arm64-v8a, armeabi-v7a, x86_64) | yes (NDK r27, 16 KB pages) | autotest **PASS** on the Android 15 emulator (arm64); the other two and real phones not tried |
-| iOS 15 or newer (device + simulator) | yes (xcframework) | autotest **PASS** in the iOS 27 simulator (arm64), drawn in software at 1 to 3 fps; real iPhones not tried |
+| HTML5 | yes (WebAssembly, 103 KB gzipped) | autotest **PASS** in headless Edge, drawn in software; other browsers and phone browsers not tried |
+| Android (arm64-v8a, armeabi-v7a, x86_64) | yes (NDK r27, 16 KB pages) | autotest **PASS** on a real Pixel 9 (Android 17, arm64, 166 checks) and on the Android 15 emulator (arm64); armeabi-v7a and x86_64 not tried |
+| iOS 15 or newer (device + simulator) | yes (xcframework) | autotest **PASS** on a real iPhone 13 (iOS 27, 167 checks) and in the iOS 27 simulator (arm64) |
 
 The C++ core alone passes 662 checks on Linux and macOS (638 of them also under the address and undefined behaviour sanitizers). Threads (GMJobs) were tried on macOS only.
 
-Not tried: YYC, real phones, playing the demo by hand for long.
+The Pixel 9 found two drawing faults that no other platform showed (both fixed, see [docs/DRAWING.md](docs/DRAWING.md)): ground textures
+that stopped repeating after the first frame, and texture parts that stayed black. On that phone the land takes about 3.8 ms a frame and
+the demo runs at 57 to 60 fps. The iPhone 13 ran before those fixes; they change only how textures are bound and filled.
+
+Never tried: YYC, other Android and iOS phones, armeabi-v7a and x86_64 Android, threads on anything but macOS, browsers other than
+Edge, playing the demo by hand for long.
 
 ## Quick start
 

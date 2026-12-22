@@ -27,6 +27,12 @@ doesn't have is skipped. Never use one name in both the vertex and the fragment 
 
 The near textures go around with the camera, so they must repeat. The far ones hold the whole map: clamp their coordinates in the
 shader, as `shd_terrain` does. `gpu_set_texrepeat_ext` is no help here: on OpenGL platforms it changed other textures than the one named.
+Two things that only a real Android phone (a Pixel 9, Mali graphics) showed, both handled in `GMTerrain_Tools`:
+- After drawing, set every stage back to no texture (`texture_set_stage(stage, -1)`) before you switch repeat off (not on HTML5,
+  where -1 stops the game; WebGL doesn't need it). A ground texture that
+  stayed bound kept "no repeat" in the next frame there, and the edge of the texture showed instead of the ground repeating.
+- Keep a buffer for a few frames after `buffer_set_surface`: the phone read the bytes after the call had returned, so a buffer deleted
+  at once left the surface black.
 
 That is 8 textures, the most that every phone and browser has. Layers 4 to 7 are kept in the map and answer
 `terrain_get_weight`, but the shaders here don't draw them: use `terrain_texture_create` with `TerrainTexture.Layers4` and

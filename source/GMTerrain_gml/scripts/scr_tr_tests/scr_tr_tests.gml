@@ -755,7 +755,7 @@ function TrTests() constructor
             _v.fog_start = 0; _v.fog_end = 0;
             terrain_view_update(_v, _c.x, _c.y, _c.z, _c.view, _c.projection);
             __picture(_v, _c, _s, _b);
-            var _seen = [0, 0, 0, 0], _wrong = [0, 0, 0, 0], _text = "";
+            var _seen = [0, 0, 0, 0], _wrong = [0, 0, 0, 0], _text = "", _text1 = "";
             for (var _y = 2; _y < 180; _y += 5) for (var _x = 2; _x < 320; _x += 5)
             {
                 var _ray = _c.ray((_x + 0.5) * 4, (_y + 0.5) * 4), _hit = terrain_raycast(_t, _c.x, _c.y, _c.z, _ray[0], _ray[1], _ray[2], 2000);
@@ -774,11 +774,11 @@ function TrTests() constructor
                 if (swapped) { var _swap = _re; _re = _bl; _bl = _swap; }
                 var _is = min(_re, _gr, _bl) > 0.6 * max(_re, _gr, _bl) ? 3 : (_re > max(_gr, _bl) ? 0 : (_gr > max(_re, _bl) ? 1 : (_bl > max(_re, _gr) ? 2 : -1)));
                 _seen[_layer]++;
-                if (_is != _layer) { _wrong[_layer]++; if (_layer != 1) _text = $"at {_hit.x}, {_hit.y}: {_re} {_gr} {_bl} for layer {_layer}"; }
+                if (_is != _layer) { _wrong[_layer]++; if (_layer == 1) _text1 = $", at {_hit.x}, {_hit.y}: {_re} {_gr} {_bl}"; if (_layer != 1) _text = $"at {_hit.x}, {_hit.y}: {_re} {_gr} {_bl} for layer {_layer}"; }
             }
             var _name = (_k & 1 ? "simple shader, " : "full shader, ") + (_k < 2 ? "near and far textures" : "one texture");
             ok($"the layers: {_name}", min(_seen[0], _seen[1], _seen[2], _seen[3]) > 20 && _wrong[0] + _wrong[2] + _wrong[3] <= 3, $"seen {_seen}, wrong {_wrong}, {_text}");
-            ok($"a ground repeats: {_name}", _wrong[1] < _seen[1] * 0.2, $"{_wrong[1]} of {_seen[1]} show its edge");
+            ok($"a ground repeats: {_name}", _wrong[1] < _seen[1] * 0.2, $"{_wrong[1]} of {_seen[1]} show its edge{_text1}");
             if (_k < 2)
             {
                 // with a wrong near texture, only what is near must be wrong

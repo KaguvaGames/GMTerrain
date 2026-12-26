@@ -14,6 +14,20 @@ and HTML5 (the same C++, compiled to WebAssembly), with the same heights, meshes
 - **Grass, trees and rocks** by rule, drawn as a few large vertex buffers, and they follow the sculpting.
 - **Path finding and physics:** the land as triangles, ready for [GMRecast](#path-finding-with-gmrecast).
 
+## When to use it
+
+**A good choice for:**
+
+- Large 3D landscapes from height maps, with more detail near the player and parts loaded while walking.
+- Games where the player raises, digs or paints the ground while playing.
+- Grass, trees and rocks placed by rules, such as only on flat ground above the water.
+
+**Better with something else:**
+
+- Small land that never changes: one plain vertex buffer of 512 x 512 cells, without ground textures, took 4.4 ms a frame on a Mac mini.
+- Caves, overhangs and tunnels: a height map has one height at each place, so use GMVoxel or your own models.
+- Houses and rooms: GMTrenchBroom is made for building levels with walls, stairs and doors.
+
 ## Status
 
 Verified 2026-12-22 with GameMaker runtime 2024.14.4.268 (VM), on two real phones too. The autotest has 167 checks (a few less on Android and HTML5): heights, normals,

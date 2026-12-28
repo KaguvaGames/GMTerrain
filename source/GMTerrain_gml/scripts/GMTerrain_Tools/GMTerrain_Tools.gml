@@ -97,6 +97,7 @@ function terrain_projection(_fov, _aspect, _near, _far)
 ///         mip_filter   tf_linear, or tf_anisotropic: sharper at a flat angle, more work for the graphics chip
 ///         sizes        [units] that each texture covers before it repeats
 ///         shader       shd_terrain, shd_terrain_lite (for phones) or your own with the same uniforms
+///         prepare      a function that is called right after the shader is set: for uniforms and textures of your own shader
 ///         sun, sun_colour, ambient     direction the light comes from [x, y, z]; colours [r, g, b]
 ///         fog_colour, fog_start, fog_end   units; fog_end 0 = no fog
 ///         cliff        0 to 1: how steep land must be for layer 1 (rock) to be projected from the side. 0 = never
@@ -271,6 +272,7 @@ function TerrainView(_terrain, _grounds) constructor
     grounds = _grounds;
     sizes = [6, 12, 5, 8];
     shader = shd_terrain;
+    prepare = undefined;
     sun = [0.5, -0.4, 0.75];
     sun_colour = [1.05, 1, 0.9];
     ambient = [0.34, 0.39, 0.47];
@@ -416,6 +418,7 @@ function TerrainView(_terrain, _grounds) constructor
         texture_set_stage(_u.layers_far, far_layers.texture());
         texture_set_stage(_u.normals_near, near_normals.texture());
         texture_set_stage(_u.normals_far, far_normals.texture());
+        if (prepare != undefined) prepare();
         var _repeat = gpu_get_texrepeat(), _filter = gpu_get_texfilter(), _mip = gpu_get_tex_mip_filter();
         gpu_set_tex_mip_filter(mip_filter);
         gpu_set_texfilter(true);

@@ -7,7 +7,8 @@ draw in a way they don't know.
 
 Copy `shd_terrain`, keep its vertex shader, change the fragment shader, and set `view.shader = shd_mine`. The vertex shader
 must stay as it is: the levels of detail only fit together when every vertex moves as it says. A uniform that your shader
-doesn't have is skipped. Never use one name in both the vertex and the fragment shader: a Windows game only sets one of them.
+doesn't have is skipped. `view.prepare` can hold a function that is called right after the shader is set: set uniforms and textures
+of your own there. Never use one name in both the vertex and the fragment shader: a Windows game only sets one of them.
 
 | Uniform | What |
 |---|---|

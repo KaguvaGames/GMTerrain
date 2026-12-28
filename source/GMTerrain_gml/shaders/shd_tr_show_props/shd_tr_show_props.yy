@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_tr_show_props",
+  "name":"shd_tr_show_props",
+  "parent":{"name":"Shaders","path":"folders/Demo/Shaders.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}

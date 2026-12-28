@@ -1,5 +1,7 @@
 # GMTerrain
 
+![An evening flight over the island, in the demo](docs/flight.jpg)
+
 Large 3D landscapes from height maps for GameMaker, in native code. One `terrain_*` API on Windows, macOS, Linux, Android, iOS
 and HTML5 (the same C++, compiled to WebAssembly), with the same heights, meshes and answers on all of them.
 
@@ -242,7 +244,9 @@ The extensions `GMTerrain` and `ExtensionCore`; the scripts `GMTerrain_API`, `GM
 ## Demo
 
 [source/GMTerrain_gml/GMTerrain.yyp](source/GMTerrain_gml/GMTerrain.yyp): 1 an island to walk around, 2 sculpting, 3 the self-test, 4 the
-benchmark.
+benchmark, 5 the showcase, which opens first: an evening flight over the island, with the shadows of mountains, mist in the valleys
+and a mirror in the sea. Its look is the shader `shd_tr_show` and three more, set through `view.shader` and `view.prepare`: part of the demo,
+copy them if you like them. `GMTERRAIN_SHOW=1` saves the flight as pictures, 30 for each second, in the folder `show` of the save folder.
 
 `GMTERRAIN_AUTOTEST=1`, the argument `-autotest`, or `?autotest=1` in a browser runs everything, writes `gmterrain_autotest_log.txt` and
 pictures to the save folder, and quits. The log ends with `RESULT=PASS` or `RESULT=FAIL`.

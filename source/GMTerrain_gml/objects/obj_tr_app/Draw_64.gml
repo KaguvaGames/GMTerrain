@@ -1,11 +1,12 @@
 /// @desc Buttons and numbers
+if (show != "") exit;
 display_set_gui_size(DEMO_W, DEMO_H);
 if (autotest && auto.clear) exit; // a picture without anything on it
-for (var _i = 0; _i < 4; _i++)
+for (var _i = 0; _i < 5; _i++)
 {
     draw_set_color(_i == page ? #2f6f8f : #26313d);
-    draw_rectangle(_i * 320 + 2, 3, _i * 320 + 317, 32, false);
-    demo_text(_i * 320 + 14, 10, page_names[_i]);
+    draw_rectangle(_i * 256 + 2, 3, _i * 256 + 253, 32, false);
+    demo_text(_i * 256 + 14, 10, page_names[_i]);
 }
 if (scene != undefined)
 {

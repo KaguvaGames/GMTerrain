@@ -128,7 +128,17 @@ function TrAutotest(_app) constructor
                 break;
             case 7:
                 if (frame == 20) picture("3_benchmark");
-                if (frame > 60) finish();
+                if (frame < 60) break;
+                app.open_page(4);
+                part++;
+                frame = 0;
+                break;
+            case 8: // the flight: starts when the whole map is here
+                if (app.scene.time < 3 && frame < 3600) break;
+                if (shot == 0) { picture("4_flight"); shot = 1; }
+                if (app.scene.time < 4 && frame < 3700) break;
+                app.tests.ok("the flight draws the land and its trees", app.scene.view.draws > 5 && app.scene.trees.count > 0, $"{app.scene.view.draws} draws, {app.scene.trees.count} trees, {fps} fps");
+                finish();
                 break;
         }
     };

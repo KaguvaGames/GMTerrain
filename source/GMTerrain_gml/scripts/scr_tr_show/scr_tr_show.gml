@@ -4,7 +4,7 @@
 #macro SHOW_POINTS 512
 #macro SHOW_HIGH 512 // height of 1.0 in the texture
 
-/// A buffer of SHOW_POINTS x SHOW_POINTS colours: red = height of the shadow, green = height of the land + 14
+/// A buffer of SHOW_POINTS x SHOW_POINTS colours: red = height of the shadow, green = height of the land + 14, blue and alpha = which way the land faces
 function show_hills(_terrain, _sun)
 {
     var _i0 = terrain_get_info(_terrain), _n = SHOW_POINTS, _skip = _i0.cells_x div _n, _unit = _skip * _i0.cell_size;
@@ -34,7 +34,11 @@ function show_hills(_terrain, _sun)
     {
         buffer_write(_out, buffer_u8, clamp(_shade[_i] / SHOW_HIGH * 255, 0, 255));
         buffer_write(_out, buffer_u8, clamp((_land[_i] + 14) / SHOW_HIGH * 255, 0, 255));
-        buffer_write(_out, buffer_u16, 65280);
+        var _x = _i mod _n, _y = _i div _n;
+        var _dx = (_land[_i + (_x < _n - 1)] - _land[_i - (_x > 0)]) / _unit / (1 + (_x > 0 && _x < _n - 1)), _dy = (_land[_i + _n * (_y < _n - 1)] - _land[_i - _n * (_y > 0)]) / _unit / (1 + (_y > 0 && _y < _n - 1));
+        var _l = 127 / sqrt(1 + _dx * _dx + _dy * _dy);
+        buffer_write(_out, buffer_u8, 128 - _dx * _l);
+        buffer_write(_out, buffer_u8, 128 - _dy * _l);
     }
     return _out;
 }
@@ -52,11 +56,12 @@ function show_path(_points, _t)
     return _out;
 }
 
-function PageShow() constructor
+function PageShow(_film = "") constructor
 {
     title = "";
+    seconds = 12;
     help = "";
-    film = obj_tr_app.show;
+    film = _film;
     small = os_browser != browser_not_a_browser || DEMO_TOUCH;
     terrain = terrain_open(terrain_included_file("island.gmterrain"), true);
     view = terrain_view_create(terrain, demo_grounds());
@@ -95,9 +100,8 @@ function PageShow() constructor
     {
         if (!terrain_is_ready(terrain)) { if (terrain_exists(terrain)) terrain_update(terrain, 4); return; }
         if (hills_bytes == -1) hills_bytes = show_hills(terrain, view.sun);
-        if (film == "map") { buffer_save(hills_bytes, "show/map.bin"); return; }
         time += film == "" ? min(0.05, delta_time / 1000000) : 1 / 60;
-        var _c = camera, _long = 16, _t = film == "" ? 0.5 - 0.5 * cos(time * pi / _long / 1.5) : clamp(time / _long, 0, 1), _p = show_path(route, _t * (array_length(route) - 1));
+        var _c = camera, _long = film == "" ? 16 : 12.5, _t = film == "" ? 0.5 - 0.5 * cos(time * pi / _long / 1.5) : clamp(time / _long, 0, 1), _p = show_path(route, _t * (array_length(route) - 1));
         // the height of the land around, so that the flight is smooth where the land is not
         var _high = 0;
         for (var _i = -3; _i <= 3; _i++) for (var _k = -3; _k <= 3; _k++) _high += height(_p[0] + _i * 50, _p[1] + _k * 50) / 49;
@@ -157,7 +161,7 @@ function PageShow() constructor
 
     static draw = function()
     {
-        if (film == "map" || camera.view == undefined || view.info == undefined) return;
+        if (camera.view == undefined || view.info == undefined) return;
         if (!surface_exists(hills)) { hills = surface_create(SHOW_POINTS, SHOW_POINTS); buffer_set_surface(hills_bytes, hills, 0); }
         var _w = surface_get_width(application_surface), _h = surface_get_height(application_surface);
         gpu_set_blendenable(false);

@@ -10,7 +10,7 @@ uniform sampler2D u_ground3;
 uniform sampler2D u_layers_near;  // weights of layers 1, 2, 3: follows the camera
 uniform sampler2D u_layers_far;   // the whole map, coarser
 uniform sampler2D u_normals_near;
-uniform sampler2D u_normals_far;
+uniform sampler2D u_normals_far; // not used: see u_hills
 
 uniform vec3 u_eye;
 uniform vec3 u_middle;    // the camera's x, y; units of a cell. Not u_camera: on Windows a name in both shaders is only set in one
@@ -25,7 +25,7 @@ uniform vec3 u_fog_colour;
 uniform vec2 u_fog;       // start, 1 / length. 0 = no fog
 uniform vec4 u_brush;     // x, y, radius, strength of the ring that shows an editor's brush
 
-uniform sampler2D u_hills; // shadow's height, land's height
+uniform sampler2D u_hills; // shadow's height, land's height, the far normal's x and y: a ninth texture would stop all drawing to surfaces on Linux
 uniform vec4 u_place;      // 1 / size of the map, height of 1.0 in u_hills, where the mist drifts
 uniform vec4 u_mist;       // how thick, how fast it thins with height, haze everywhere, the picture in the sea: heights below 0 are left out
 
@@ -90,8 +90,9 @@ void main()
     vec2 uv_near = v_world.xy * u_near.xy + u_near.zw;                                             // goes around: the texture repeats
     vec2 uv_far = clamp(v_world.xy * u_far.xy + u_far.zw, u_far.zw, 1.0 - u_far.zw);               // ends half a texel before the border
     vec3 layers = mix(texture2D(u_layers_far, uv_far).rgb, texture2D(u_layers_near, uv_near).rgb, use_near);
-    vec3 normal = mix(texture2D(u_normals_far, uv_far).rgb, texture2D(u_normals_near, uv_near).rgb, use_near);
-    normal = normalize(normal * 255.0 - 128.0);
+    vec2 lean = (texture2D(u_hills, v_world.xy * u_place.x + 0.5 / 512.0).ba * 255.0 - 128.0) / 127.0;
+    vec3 normal = mix(vec3(lean, sqrt(max(0.0, 1.0 - dot(lean, lean)))) * 127.0, texture2D(u_normals_near, uv_near).rgb * 255.0 - 128.0, use_near);
+    normal = normalize(normal);
 
     float eye = distance(u_eye, v_world);
     float away = clamp(eye / (u_middle.z * 400.0), 0.0, 1.0);

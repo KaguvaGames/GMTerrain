@@ -32,16 +32,16 @@ and HTML5 (the same C++, compiled to WebAssembly), with the same heights, meshes
 
 ## Status
 
-Verified 2026-12-22 with GameMaker runtime 2024.14.4.268 (VM), on two real phones too. The autotest has 167 checks (a few less on Android and HTML5): heights, normals,
+Verified with GameMaker runtime 2024.14.4.268 (VM): Windows, macOS, Linux and HTML5 on 2027-01-01, the phones on 2026-12-22. The autotest has 175 checks (170 on HTML5; 167 and 166 when the phones were tested): heights, normals,
 rays and meshes against a slow, simple version written in GML, pictures of the land against what they must show (no cracks,
 the right ground in the right place), and eight checksums that must be the same on every platform. They are.
 
 | Platform | Built | Verified |
 |---|---|---|
-| Windows x64 | yes | autotest **PASS** |
-| macOS (arm64 + x86_64) | yes | autotest **PASS** on an M1, also together with GMJobs, GMProcGen and GMRecast; x86_64 not run |
-| Linux x64 | yes (Ubuntu 22.04 or newer) | autotest **PASS** in an Ubuntu 24.04 virtual machine |
-| HTML5 | yes (WebAssembly, 103 KB gzipped) | autotest **PASS** in headless Edge, drawn in software; other browsers and phone browsers not tried |
+| Windows x64 | yes | autotest **PASS**, 175 checks |
+| macOS (arm64 + x86_64) | yes | autotest **PASS**, 175 checks, on an M1, also together with GMJobs, GMProcGen and GMRecast; x86_64 not run |
+| Linux x64 | yes (Ubuntu 22.04 or newer) | autotest **PASS**, 175 checks, in an Ubuntu 24.04 virtual machine, drawn in software |
+| HTML5 | yes (WebAssembly, 103 KB gzipped) | autotest **PASS**, 170 checks, in headless Edge on Windows; other browsers and phone browsers not tried |
 | Android (arm64-v8a, armeabi-v7a, x86_64) | yes (NDK r27, 16 KB pages) | autotest **PASS** on a real Pixel 9 (Android 17, arm64, 166 checks) and on the Android 15 emulator (arm64); armeabi-v7a and x86_64 not tried |
 | iOS 15 or newer (device + simulator) | yes (xcframework) | autotest **PASS** on a real iPhone 13 (iOS 27, 167 checks) and in the iOS 27 simulator (arm64) |
 
@@ -50,6 +50,11 @@ The C++ core alone passes 662 checks on Linux and macOS (638 of them also under 
 The Pixel 9 found two drawing faults that no other platform showed (both fixed, see [docs/DRAWING.md](docs/DRAWING.md)): ground textures
 that stopped repeating after the first frame, and texture parts that stayed black. On that phone the land takes about 3.8 ms a frame and
 the demo runs at 57 to 60 fps. The iPhone 13 ran before those fixes; they change only how textures are bound and filled.
+
+The showcase pages are heavy in a browser: on an Intel HD Graphics 630, in Edge, the canyon ran at 1 to 5 frames a second, the evening
+at 6 and the island at 54.
+
+The phones were tested before pages 1 to 4 were made. These pages don't show right on Android yet, and nobody has tried them on iOS.
 
 Never tried: YYC, other Android and iOS phones, armeabi-v7a and x86_64 Android, threads on anything but macOS, browsers other than
 Edge, playing the demo by hand for long.
@@ -201,7 +206,7 @@ On HTML5 the work always runs in slices on the game's thread. `terrain_set_threa
 
 ## How fast
 
-Page 4 of the demo, on a Mac mini with an M1, 1280 x 720, without GMJobs. Frames are from a flight over the demo's island
+Page 9 of the demo, on a Mac mini with an M1, 1280 x 720, without GMJobs. Frames are from a flight over the demo's island
 (2048 x 2048 cells, 450,000 triangles, 63 draws), streaming included.
 
 | A frame | Time |
@@ -243,10 +248,23 @@ The extensions `GMTerrain` and `ExtensionCore`; the scripts `GMTerrain_API`, `GM
 
 ## Demo
 
-[source/GMTerrain_gml/GMTerrain.yyp](source/GMTerrain_gml/GMTerrain.yyp): 1 an island to walk around, 2 sculpting, 3 the self-test, 4 the
-benchmark, 5 the showcase, which opens first: an evening flight over the island, with the shadows of mountains, mist in the valleys
-and a mirror in the sea. Its look is the shader `shd_tr_show` and three more, set through `view.shader` and `view.prepare`: part of the demo,
-copy them if you like them. `GMTERRAIN_SHOW=1` saves the flight as pictures, 30 for each second, in the folder `show` of the save folder.
+[source/GMTerrain_gml/GMTerrain.yyp](source/GMTerrain_gml/GMTerrain.yyp). Press a number, or a name at the top:
+
+| Page | What it shows | Functions |
+| --- | --- | --- |
+| 1 Canyon | fly a small plane through a canyon at sunrise | `terrain_import`, `terrain_erode`, `terrain_get_height` |
+| 2 Meteors | click the land and a meteor digs a crater there | `terrain_stamp`, `terrain_roughen`, `terrain_paint`, `terrain_raycast` |
+| 3 Valley | raise mountains, let rain wash them out, bring the winter | `terrain_raise`, `terrain_rain`, `terrain_rules_apply` |
+| 4 Levels | the whole island from above; L shows the triangles, one colour for each level of detail | the level of detail, streaming |
+| 5 Evening | an evening flight over the island | `view.shader`, `view.prepare` |
+| 6 Island, 7 Sculpt | walk around; every tool of the brush | |
+| 8 Tests, 9 Speed | the self-test and the benchmark | |
+
+The looks of pages 1 to 5 (shadows, mist, water, rock, trees, dust) are the demo's own shaders and scripts, `shd_tr_*` and `scr_tr_*`, and
+not functions of the extension: copy them if you like them. `tools/make_rich_shaders.py` writes the shaders of pages 1 to 4.
+
+`GMTERRAIN_SHOW=canyon` (or `meteor`, `sculpt`, `rain`, `seasons`, `lines`, `dive`, `evening`) saves a film as raw pictures of 1920 x 1080,
+60 for each second, in the folder `gmterrain_show` of the save folder. With `GMTERRAIN_QUICK=1` it saves only twelve small ones.
 
 `GMTERRAIN_AUTOTEST=1`, the argument `-autotest`, or `?autotest=1` in a browser runs everything, writes `gmterrain_autotest_log.txt` and
 pictures to the save folder, and quits. The log ends with `RESULT=PASS` or `RESULT=FAIL`.

@@ -58,7 +58,7 @@ function TrAutotest(_app) constructor
         switch (part)
         {
             case 0:
-                app.open_page(2);
+                app.open_page(7);
                 part++;
                 break;
             case 1:
@@ -69,7 +69,7 @@ function TrAutotest(_app) constructor
             case 2:
                 if (frame == 20) picture("0_tests");
                 if (frame < 60) break;
-                app.open_page(0);
+                app.open_page(5);
                 frame = 0;
                 part++;
                 break;
@@ -98,7 +98,7 @@ function TrAutotest(_app) constructor
                 break;
             case 4:
                 if (frame < 0) break;
-                app.open_page(1);
+                app.open_page(6);
                 app.scene.pitch = -28;
                 frame = 0;
                 part++;
@@ -118,11 +118,11 @@ function TrAutotest(_app) constructor
                 if (frame < 500) break;
                 part++;
                 frame = 0;
-                app.open_page(3);
+                app.open_page(8);
                 break;
             case 6:
-                if (app.page == 3 && !app.scene.done) break;
-                if (app.page == 3) app.bench_lines = app.scene.lines;
+                if (app.page == 8 && !app.scene.done) break;
+                if (app.page == 8) app.bench_lines = app.scene.lines;
                 part++;
                 frame = 0;
                 break;
@@ -137,8 +137,32 @@ function TrAutotest(_app) constructor
                 if (app.scene.time < 3 && frame < 3600) break;
                 if (shot == 0) { picture("4_flight"); shot = 1; }
                 if (app.scene.time < 4 && frame < 3700) break;
+                part = 9;
+                shot = 0;
                 app.tests.ok("the flight draws the land and its trees", app.scene.view.draws > 5 && app.scene.trees.count > 0, $"{app.scene.view.draws} draws, {app.scene.trees.count} trees, {fps} fps");
-                finish();
+                app.open_page(0);
+                frame = 0;
+                break;
+            case 9: // the rich pages: each draws for a while, and a tool or a meteor changes the land
+                var _names = ["canyon", "meteors", "valley", "levels"], _q = app.scene;
+                if (_q.stage.view.info == undefined || _q.stage.time < 1) { if (frame < 3600) break; }
+                if (shot == 1 && frame < 100000) { _q.fall(520, 520, 1, _q.stage.time + 0.5); frame = 100000; break; }
+                if (shot == 1 && frame < 100240) break;
+                if (shot == 1) app.tests.ok("a meteor digs a crater", terrain_get_height(_q.terrain, 520, 520) < _q.falls[0].z - 8, $"{terrain_get_height(_q.terrain, 520, 520)} from {_q.falls[0].z}");
+                if (shot == 2)
+                {
+                    var _was = terrain_get_height(_q.terrain, 560, 470);
+                    for (var _k = 0; _k < 30; _k++) _q.use(560, 470, 60, 1 / 60);
+                    app.tests.ok("the valley's tool raises the land", terrain_get_height(_q.terrain, 560, 470) > _was + 10);
+                    _q.snow_at(-30);
+                    app.tests.ok("the rule brings snow to the lake", terrain_get_weight(_q.terrain, 560, 560, 3) > 0.5 || terrain_get_slope(_q.terrain, 560, 560) > 40);
+                }
+                picture($"5_{_names[shot]}");
+                app.tests.ok($"the page {_names[shot]} draws its land", _q.stage.view.draws > 0 && _q.stage.view.triangles > 1000, $"{_q.stage.view.draws} draws, {_q.stage.view.triangles} triangles, {fps} fps");
+                shot++;
+                frame = 0;
+                if (shot < 4) app.open_page(shot);
+                else finish();
                 break;
         }
     };

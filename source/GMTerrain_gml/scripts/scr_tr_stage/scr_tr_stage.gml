@@ -411,6 +411,7 @@ function TrStage(_terrain, _size) constructor
             var _s = shd_tr_rich_sea, _has = surface_exists(mirror) && lines[3] == 0;
             set(_s);
             shader_set_uniform_f(shader_get_uniform(_s, "u_view"), 1 / _w, 1 / _h, _has, water.river);
+            shader_set_uniform_f(shader_get_uniform(_s, "u_fine"), _pixel);
             shader_set_uniform_f(shader_get_uniform(_s, "u_deep"), water.deep[0], water.deep[1], water.deep[2]);
             shader_set_uniform_f(shader_get_uniform(_s, "u_shallow"), water.shallow[0], water.shallow[1], water.shallow[2]);
             shader_set_uniform_f(shader_get_uniform(_s, "u_dry"), lines[0], lines[1], lines[2], lines[3]);

@@ -288,6 +288,36 @@ void main()
 }
 '''
 S['shd_tr_rich'] = (LAND_V, LAND_F)
+
+def android(text, changes, other):
+    """The same shader for Android. The Android emulator refuses fwidth, with an #extension line and without, so this one works out a pixel's width
+    itself. Desktop computers don't use it: an empty main() saves them the work."""
+    for a, b in changes:
+        assert text.count(a) == 1, a
+        text = text.replace(a, b)
+    at = text.rindex('void main()\n{\n') + 14
+    return text[:at] + '#ifdef GL_ES\n' + text[at:].rstrip()[:-1] + '#else\n    ' + other + '\n#endif\n}\n'
+
+S['shd_tr_rich_android'] = (android(LAND_V, [
+    ('units between two points\n\nvoid', 'units between two points\nvarying float v_change; // how far this level has become the next one\n\nvoid'),
+    ('    gl_Position =', '    v_change = change;\n    gl_Position ='),
+], 'gl_Position = vec4(in_Position, in_TextureCoord);'), android(LAND_F[LAND_F.index('precision'):], [
+    ('varying vec3 v_grid;\n', 'varying vec3 v_grid;\nvarying float v_change;\n'),
+    ('uniform vec4 u_lines; ', 'uniform vec4 u_across;    // one pixel to the right in the picture, for something 1 unit away; units of a cell\n'
+                               'uniform vec3 u_upward;    // one pixel up\nuniform vec4 u_lines; '),
+    ('    float eye = distance(u_eye, v_world);\n    float away', '    vec3 even = normal;\n\n    float eye = distance(u_eye, v_world);\n    float away'),
+    ('        vec2 wide = max(fwidth(f), 0.0001);\n', '''        // how far from here the next pixel's ray meets the ground, to the right and up
+        vec3 ray = v_world - u_eye;
+        float deep = abs(dot(ray, normalize(cross(u_across.xyz, u_upward))));
+        float meets = dot(ray, even);
+        meets = (meets < 0.0 ? -1.0 : 1.0) * max(abs(meets), 0.01 * eye);
+        vec3 right = deep * (u_across.xyz - ray * (dot(u_across.xyz, even) / meets));
+        vec3 above = deep * (u_upward - ray * (dot(u_upward, even) / meets));
+        // between two levels every second point slides to the one before it: one half of the cells gets narrow, the other wide
+        vec2 cell = max(1.0 + (step(0.5, fract(f * 0.5)) * 2.0 - 1.0) * v_change, 0.02) * v_grid.z * u_across.w;
+        vec2 wide = max((abs(right.xy) + abs(above.xy)) / cell, 0.0001);
+'''),
+], 'gl_FragColor = vec4(1.0);'))
 # ---------------------------------------------------------------------------------------------------------------- trees, models
 S['shd_tr_rich_props'] = (r'''// Trees, rocks, grass and models. The colour's alpha says how much the wind moves a vertex
 attribute vec3 in_Position;

@@ -32,17 +32,17 @@ and HTML5 (the same C++, compiled to WebAssembly), with the same heights, meshes
 
 ## Status
 
-Verified with GameMaker runtime 2024.14.4.268 (VM): Windows, macOS, Linux and HTML5 on 2027-01-01, the phones on 2026-12-22. The autotest has 175 checks (170 on HTML5; 167 and 166 when the phones were tested): heights, normals,
+Verified with GameMaker runtime 2024.14.4.268 (VM): Windows, macOS, Linux and HTML5 on 2027-01-01, the phones on 2026-12-22. The autotest has 196 checks (194 on the Android emulator). The 21 newest, added on 2027-01-01, are that every shader of the demo compiles; before, it had 175 (170 on HTML5; 167 and 166 when the phones were tested). The others: heights, normals,
 rays and meshes against a slow, simple version written in GML, pictures of the land against what they must show (no cracks,
 the right ground in the right place), and eight checksums that must be the same on every platform. They are.
 
 | Platform | Built | Verified |
 |---|---|---|
-| Windows x64 | yes | autotest **PASS**, 175 checks |
-| macOS (arm64 + x86_64) | yes | autotest **PASS**, 175 checks, on an M1, also together with GMJobs, GMProcGen and GMRecast; x86_64 not run |
-| Linux x64 | yes (Ubuntu 22.04 or newer) | autotest **PASS**, 175 checks, in an Ubuntu 24.04 virtual machine, drawn in software |
-| HTML5 | yes (WebAssembly, 103 KB gzipped) | autotest **PASS**, 170 checks, in headless Edge on Windows; other browsers and phone browsers not tried |
-| Android (arm64-v8a, armeabi-v7a, x86_64) | yes (NDK r27, 16 KB pages) | autotest **PASS** on a real Pixel 9 (Android 17, arm64, 166 checks) and on the Android 15 emulator (arm64); armeabi-v7a and x86_64 not tried |
+| Windows x64 | yes | autotest **PASS**, 196 checks |
+| macOS (arm64 + x86_64) | yes | autotest **PASS**, 196 checks, on an M1; 175 checks also together with GMJobs, GMProcGen and GMRecast; x86_64 not run |
+| Linux x64 | yes (Ubuntu 22.04 or newer) | autotest **PASS**, 196 checks, in an Ubuntu 24.04 virtual machine, drawn in software |
+| HTML5 | yes (WebAssembly, 103 KB gzipped) | autotest **PASS**, 170 checks, in headless Edge on Windows, before the shader checks; with them, the page Tests gave 147 passed, 0 failed, and the whole autotest showed no failure but was stopped by its time limit before the total; other browsers and phone browsers not tried |
+| Android (arm64-v8a, armeabi-v7a, x86_64) | yes (NDK r27, 16 KB pages) | autotest **PASS** on a real Pixel 9 (Android 17, arm64, 166 checks) and on the Android 15 emulator (arm64, 194 checks); armeabi-v7a and x86_64 not tried |
 | iOS 15 or newer (device + simulator) | yes (xcframework) | autotest **PASS** on a real iPhone 13 (iOS 27, 167 checks) and in the iOS 27 simulator (arm64) |
 
 The C++ core alone passes 662 checks on Linux and macOS (638 of them also under the address and undefined behaviour sanitizers). Threads (GMJobs) were tried on macOS only.
@@ -54,7 +54,7 @@ the demo runs at 57 to 60 fps. The iPhone 13 ran before those fixes; they change
 The showcase pages are heavy in a browser: on an Intel HD Graphics 630, in Edge, the canyon ran at 1 to 5 frames a second, the evening
 at 6 and the island at 54.
 
-The phones were tested before pages 1 to 4 were made. These pages don't show right on Android yet, and nobody has tried them on iOS.
+The phones were tested before pages 1 to 4 were made. They show right on the Android emulator (2027-01-01). Nobody has tried them on a real Android phone or on iOS.
 
 Never tried: YYC, other Android and iOS phones, armeabi-v7a and x86_64 Android, threads on anything but macOS, browsers other than
 Edge, playing the demo by hand for long.

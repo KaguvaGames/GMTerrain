@@ -133,12 +133,13 @@ function TrStage(_terrain, _size) constructor
 {
     terrain = _terrain;
     size = _size;
+    land_shader = os_type == os_android && os_browser == browser_not_a_browser ? shd_tr_rich_android : shd_tr_rich;
     small = os_browser != browser_not_a_browser || DEMO_TOUCH;
     view = terrain_view_create(_terrain, demo_grounds());
-    view.shader = shd_tr_rich;
+    view.shader = land_shader;
     view.cliff = 1;
     var _me = self;
-    view.prepare = method(_me, function() { ready(shd_tr_rich); land_ready(); });
+    view.prepare = method(_me, function() { ready(land_shader); land_ready(); });
     time = 0;
     sun_way = 200; sun_up = 20;
     sun_colour = [3.4, 2.7, 1.9];
@@ -166,6 +167,8 @@ function TrStage(_terrain, _size) constructor
     heights = -1; tall = -1; hills = -1; other1 = -1; mirror = -1; bright1 = -1; bright2 = -1; bright3 = -1;
     bytes = -1;
     points = 0;
+    across = [1, 0, 0]; // one pixel of the picture, to the right and up, 1 unit away
+    upward = [0, 0, 1];
     mirrored = 0;
     dirty = true;
     update_ms = 0;
@@ -326,12 +329,14 @@ function TrStage(_terrain, _size) constructor
     static set = function(_s) { shader_set(_s); ready(_s); };
     static land_ready = function()
     {
-        var _s = shd_tr_rich;
+        var _s = land_shader;
         for (var _i = 0; _i < 4; _i++) shader_set_uniform_f(shader_get_uniform(_s, "u_tint" + string(_i)), tints[_i][0], tints[_i][1], tints[_i][2]);
         shader_set_uniform_f(shader_get_uniform(_s, "u_rock"), rock[0], rock[1], rock[2], rock[3]);
         var _names = ["u_hot", "u_hot2", "u_hot3"];
         for (var _i = 0; _i < 3; _i++) shader_set_uniform_f(shader_get_uniform(_s, _names[_i]), hot[_i][0], hot[_i][1], hot[_i][2], hot[_i][3]);
         shader_set_uniform_f(shader_get_uniform(_s, "u_lines"), lines[0], lines[1], lines[2], lines[3]);
+        shader_set_uniform_f(shader_get_uniform(_s, "u_across"), across[0], across[1], across[2], view.info.cell_size); // these two are only for Android
+        shader_set_uniform_f(shader_get_uniform(_s, "u_upward"), upward[0], upward[1], upward[2]);
     };
 
     static __world = function(_c)
@@ -380,6 +385,9 @@ function TrStage(_terrain, _size) constructor
         if (view.info == undefined || _c.view == undefined) return;
         shade();
         var _w = surface_get_width(application_surface), _h = surface_get_height(application_surface);
+        var _pixel = 2 * dtan(_c.fov / 2) / _h;
+        across = [-dsin(_c.yaw) * _pixel, dcos(_c.yaw) * _pixel, 0];
+        upward = [-dcos(_c.yaw) * dsin(_c.pitch) * _pixel, -dsin(_c.yaw) * dsin(_c.pitch) * _pixel, dcos(_c.pitch) * _pixel];
         gpu_set_blendenable(false);
         if (water != undefined && !small && lines[3] == 0)
         {

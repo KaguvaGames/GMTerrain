@@ -57,7 +57,7 @@
     {"id":{"name":"shd_tr_show_sky","path":"shaders/shd_tr_show_sky/shd_tr_show_sky.yy",},},
     {"id":{"name":"shd_tr_show_sea","path":"shaders/shd_tr_show_sea/shd_tr_show_sea.yy",},},
     {"id":{"name":"shd_tr_rich","path":"shaders/shd_tr_rich/shd_tr_rich.yy",},},
-    {"id":{"name":"shd_tr_rich_android","path":"shaders/shd_tr_rich_android/shd_tr_rich_android.yy",},},
+    {"id":{"name":"shd_tr_rich_phone","path":"shaders/shd_tr_rich_phone/shd_tr_rich_phone.yy",},},
     {"id":{"name":"shd_tr_rich_props","path":"shaders/shd_tr_rich_props/shd_tr_rich_props.yy",},},
     {"id":{"name":"shd_tr_rich_sky","path":"shaders/shd_tr_rich_sky/shd_tr_rich_sky.yy",},},
     {"id":{"name":"shd_tr_rich_sea","path":"shaders/shd_tr_rich_sea/shd_tr_rich_sea.yy",},},

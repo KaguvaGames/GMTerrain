@@ -289,19 +289,19 @@ void main()
 '''
 S['shd_tr_rich'] = (LAND_V, LAND_F)
 
-def android(text, changes, other):
-    """The same shader for Android. The Android emulator refuses fwidth, with an #extension line and without, so this one works out a pixel's width
-    itself. Desktop computers don't use it: an empty main() saves them the work."""
+def phone(text, changes, other):
+    """The same shader for Android and iOS. The Android emulator refuses fwidth, with an #extension line and without. The iPhone refuses the
+    #extension line: GameMaker puts its own lines before it. So this one works out a pixel's width itself. Desktop computers don't use it: an empty main() saves them the work."""
     for a, b in changes:
         assert text.count(a) == 1, a
         text = text.replace(a, b)
     at = text.rindex('void main()\n{\n') + 14
     return text[:at] + '#ifdef GL_ES\n' + text[at:].rstrip()[:-1] + '#else\n    ' + other + '\n#endif\n}\n'
 
-S['shd_tr_rich_android'] = (android(LAND_V, [
+S['shd_tr_rich_phone'] = (phone(LAND_V, [
     ('units between two points\n\nvoid', 'units between two points\nvarying float v_change; // how far this level has become the next one\n\nvoid'),
     ('    gl_Position =', '    v_change = change;\n    gl_Position ='),
-], 'gl_Position = vec4(in_Position, in_TextureCoord);'), android(LAND_F[LAND_F.index('precision'):], [
+], 'gl_Position = vec4(in_Position, in_TextureCoord);'), phone(LAND_F[LAND_F.index('precision'):], [
     ('varying vec3 v_grid;\n', 'varying vec3 v_grid;\nvarying float v_change;\n'),
     ('uniform vec4 u_lines; ', 'uniform vec4 u_across;    // one pixel to the right in the picture, for something 1 unit away; units of a cell\n'
                                'uniform vec3 u_upward;    // one pixel up\nuniform vec4 u_lines; '),

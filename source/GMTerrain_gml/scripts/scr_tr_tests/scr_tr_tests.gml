@@ -103,9 +103,9 @@ function TrTests() constructor
     /// A phone's graphics driver can refuse what a computer's takes: the picture is then wrong without any other error
     static shaders = function()
     {
-        var _list = [shd_terrain, shd_terrain_lite, shd_tr_height, shd_tr_props, shd_tr_rich, shd_tr_rich_android, shd_tr_rich_copy, shd_tr_rich_glow, shd_tr_rich_make, shd_tr_rich_props, shd_tr_rich_puff, shd_tr_rich_sea, shd_tr_rich_shade, shd_tr_rich_sky, shd_tr_rich_tall, shd_tr_show, shd_tr_show_props, shd_tr_show_sea, shd_tr_show_sky, shd_tr_sky, shd_tr_water];
-        var _phone = os_type == os_android && !web;
-        // the Android emulator refuses shd_tr_rich; Android uses the other one
+        var _list = [shd_terrain, shd_terrain_lite, shd_tr_height, shd_tr_props, shd_tr_rich, shd_tr_rich_phone, shd_tr_rich_copy, shd_tr_rich_glow, shd_tr_rich_make, shd_tr_rich_props, shd_tr_rich_puff, shd_tr_rich_sea, shd_tr_rich_shade, shd_tr_rich_sky, shd_tr_rich_tall, shd_tr_show, shd_tr_show_props, shd_tr_show_sea, shd_tr_show_sky, shd_tr_sky, shd_tr_water];
+        var _phone = DEMO_TOUCH && !web;
+        // the iPhone and the Android emulator refuse shd_tr_rich; phones use the other one
         for (var _i = 0; _i < array_length(_list); _i++) if (!_phone || _list[_i] != shd_tr_rich) ok($"the shader {string(_list[_i])} compiles", shader_is_compiled(_list[_i]), "no");
         return true;
     };

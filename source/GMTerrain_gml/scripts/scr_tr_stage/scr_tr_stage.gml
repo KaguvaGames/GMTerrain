@@ -133,7 +133,7 @@ function TrStage(_terrain, _size) constructor
 {
     terrain = _terrain;
     size = _size;
-    land_shader = os_type == os_android && os_browser == browser_not_a_browser ? shd_tr_rich_android : shd_tr_rich;
+    land_shader = DEMO_TOUCH && os_browser == browser_not_a_browser ? shd_tr_rich_phone : shd_tr_rich;
     small = os_browser != browser_not_a_browser || DEMO_TOUCH;
     view = terrain_view_create(_terrain, demo_grounds());
     view.shader = land_shader;
@@ -335,7 +335,7 @@ function TrStage(_terrain, _size) constructor
         var _names = ["u_hot", "u_hot2", "u_hot3"];
         for (var _i = 0; _i < 3; _i++) shader_set_uniform_f(shader_get_uniform(_s, _names[_i]), hot[_i][0], hot[_i][1], hot[_i][2], hot[_i][3]);
         shader_set_uniform_f(shader_get_uniform(_s, "u_lines"), lines[0], lines[1], lines[2], lines[3]);
-        shader_set_uniform_f(shader_get_uniform(_s, "u_across"), across[0], across[1], across[2], view.info.cell_size); // these two are only for Android
+        shader_set_uniform_f(shader_get_uniform(_s, "u_across"), across[0], across[1], across[2], view.info.cell_size); // these two are only for phones
         shader_set_uniform_f(shader_get_uniform(_s, "u_upward"), upward[0], upward[1], upward[2]);
     };
 

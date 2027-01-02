@@ -1,7 +1,7 @@
 {
   "$GMShader":"",
-  "%Name":"shd_tr_rich_android",
-  "name":"shd_tr_rich_android",
+  "%Name":"shd_tr_rich_phone",
+  "name":"shd_tr_rich_phone",
   "parent":{"name":"Shaders","path":"folders/Demo/Shaders.yy",},
   "resourceType":"GMShader",
   "resourceVersion":"2.0",

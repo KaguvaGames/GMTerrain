@@ -32,7 +32,7 @@ and HTML5 (the same C++, compiled to WebAssembly), with the same heights, meshes
 
 ## Status
 
-Verified with GameMaker runtime 2024.14.4.268 (VM): Windows, macOS, Linux and HTML5 on 2027-01-01, the phones on 2026-12-22. The autotest has 196 checks (194 on the Android emulator). The 21 newest, added on 2027-01-01, are that every shader of the demo compiles; before, it had 175 (170 on HTML5; 167 and 166 when the phones were tested). The others: heights, normals,
+Verified with GameMaker runtime 2024.14.4.268 (VM): Windows, macOS, Linux and HTML5 on 2027-01-01, the iPhone 13 on 2027-01-02, the Pixel 9 on 2026-12-22. The autotest has 196 checks (195 on the iPhone, 194 on the Android emulator). The 21 newest, added on 2027-01-01, are that every shader of the demo compiles; before, it had 175 (170 on HTML5, 166 on the Pixel 9). The others: heights, normals,
 rays and meshes against a slow, simple version written in GML, pictures of the land against what they must show (no cracks,
 the right ground in the right place), and eight checksums that must be the same on every platform. They are.
 
@@ -43,18 +43,22 @@ the right ground in the right place), and eight checksums that must be the same 
 | Linux x64 | yes (Ubuntu 22.04 or newer) | autotest **PASS**, 196 checks, in an Ubuntu 24.04 virtual machine, drawn in software |
 | HTML5 | yes (WebAssembly, 103 KB gzipped) | autotest **PASS**, 170 checks, in headless Edge on Windows, before the shader checks; with them, the page Tests gave 147 passed, 0 failed, and the whole autotest showed no failure but was stopped by its time limit before the total; other browsers and phone browsers not tried |
 | Android (arm64-v8a, armeabi-v7a, x86_64) | yes (NDK r27, 16 KB pages) | autotest **PASS** on a real Pixel 9 (Android 17, arm64, 166 checks) and on the Android 15 emulator (arm64, 194 checks); armeabi-v7a and x86_64 not tried |
-| iOS 15 or newer (device + simulator) | yes (xcframework) | autotest **PASS** on a real iPhone 13 (iOS 27, 167 checks) and in the iOS 27 simulator (arm64) |
+| iOS 15 or newer (device + simulator) | yes (xcframework) | autotest **PASS** on a real iPhone 13 (iOS 27, 195 checks, 2027-01-02) and, before the shader checks, in the iOS 27 simulator (arm64) |
 
 The C++ core alone passes 662 checks on Linux and macOS (638 of them also under the address and undefined behaviour sanitizers). Threads (GMJobs) were tried on macOS only.
 
 The Pixel 9 found two drawing faults that no other platform showed (both fixed, see [docs/DRAWING.md](docs/DRAWING.md)): ground textures
 that stopped repeating after the first frame, and texture parts that stayed black. On that phone the land takes about 3.8 ms a frame and
-the demo runs at 57 to 60 fps. The iPhone 13 ran before those fixes; they change only how textures are bound and filled.
+the demo runs at 57 to 60 fps. The iPhone 13 draws right with those fixes too.
 
 The showcase pages are heavy in a browser: on an Intel HD Graphics 630, in Edge, the canyon ran at 1 to 5 frames a second, the evening
 at 6 and the island at 54.
 
-The phones were tested before pages 1 to 4 were made. They show right on the Android emulator (2027-01-01). Nobody has tried them on a real Android phone or on iOS.
+Pages 1 to 4 draw their land with a shader that measures the width of a pixel with `fwidth`. The Android emulator refuses that, and the
+iPhone 13 refuses the `#extension` line it needs: the land was missing there. Phones now use a second shader, `shd_tr_rich_phone`, without it.
+With it, all pages show right on the iPhone 13 (2027-01-02) and on the Android emulator (2027-01-01). On the iPhone the canyon ran at 57 frames
+a second, the meteors at 55, the valley at 45, the levels at 49, and the evening, the island and the sculpting at 60. Nobody has looked at
+pages 1 to 4 on a real Android phone yet.
 
 Never tried: YYC, other Android and iOS phones, armeabi-v7a and x86_64 Android, threads on anything but macOS, browsers other than
 Edge, playing the demo by hand for long.
